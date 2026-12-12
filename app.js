@@ -1,7 +1,7 @@
 (function () {
   'use strict';
 
-  var VERSION = '1.1.0';
+  var VERSION = '1.2.0';
   var KEY = 'nuancia_v1';
   var EXTRA = {
     fr: {
@@ -16,6 +16,7 @@
       g5: 'choses que tu peux voir', g4: 'choses que tu peux toucher', g3: 'choses que tu peux entendre', g2: 'choses que tu peux sentir', g1: 'chose que tu peux goûter',
       goalLinkA: 'Les jours où', goalLinkB: 'est validé,', represents: 'représente', ofEmotions: 'des émotions, contre', otherDays: 'les autres jours',
       storageFail: "Enregistrement impossible sur cet appareil.",
+      journal: 'Journal', search: 'Rechercher', noResult: 'Aucune note.',
       addAnother: 'Ajouter une autre émotion', update: 'Mettre à jour', mood: 'Humeur', moodAria: 'Humeur moyenne par jour', positive: 'Agréable', negative: 'Désagréable',
       cycle: 'Cycle', cycleDay: 'Jour', cycleStart: 'Début du cycle', outOf: 'sur', cyclePre: 'Les 5 jours avant le début du cycle', cycleFirst: 'Les 5 premiers jours du cycle',
       lastBackup: 'Dernière sauvegarde', never: 'jamais', daysAgo: 'il y a {n} jours', dayAgo: 'hier', todayLower: "aujourd'hui", exportShort: 'Exporter',
@@ -36,6 +37,7 @@
       g5: 'things you can see', g4: 'things you can touch', g3: 'things you can hear', g2: 'things you can smell', g1: 'thing you can taste',
       goalLinkA: 'On days when', goalLinkB: 'is checked,', represents: 'makes up', ofEmotions: 'of emotions, versus', otherDays: 'on other days',
       storageFail: 'Could not save on this device.',
+      journal: 'Journal', search: 'Search', noResult: 'No entry.',
       addAnother: 'Add another emotion', update: 'Update', mood: 'Mood', moodAria: 'Average mood per day', positive: 'Pleasant', negative: 'Unpleasant',
       cycle: 'Cycle', cycleDay: 'Day', cycleStart: 'Cycle start', outOf: 'of', cyclePre: 'In the 5 days before the cycle starts', cycleFirst: 'In the first 5 days of the cycle',
       lastBackup: 'Last backup', never: 'never', daysAgo: '{n} days ago', dayAgo: 'yesterday', todayLower: 'today', exportShort: 'Export',
@@ -99,11 +101,11 @@
     tab: 'emotion', prev: 'emotion', layer: null,
     emo: newEmo(), body: newBody(),
     addTracker: false, trName: '', trCycle: false, moodDay: null, pin: { a: '', b: '' }, openLog: null, openCfg: null, log: newLog(),
-    addGoal: false, goal: newGoal(), seg: 'week', calOff: 0, calDay: null
+    addGoal: false, goal: newGoal(), seg: 'week', calOff: 0, calDay: null, goalDay: '', openGoal: null, journalQ: ''
   };
   function newEmo() { return { core: null, branch: null, leaf: null, whose: 'self', intensity: 3, context: '', date: '', picks: [], editId: null }; }
   function newBody() { return { state: null, intensity: 3, context: '', date: '', editId: null }; }
-  function newLog() { return { intensity: 3, duration: '', triggers: '', note: '', date: '' }; }
+  function newLog() { return { intensity: 3, duration: '', triggers: '', note: '', date: '', editId: null }; }
   function newGoal() { return { name: '', type: 'daily', period: 'week', target: 3 }; }
 
   function lang() { return S.lang || ((navigator.language || 'en').slice(0, 2) === 'fr' ? 'fr' : 'en'); }
@@ -281,7 +283,7 @@
         '<button class="btn soft" data-a="openLog" data-id="' + tr.id + '" aria-expanded="' + (ui.openLog === tr.id) + '">' + t(cyc ? 'cycleStart' : 'note') + '</button></div>' +
         '<div class="strip" aria-hidden="true">' + days.map(function (d) { return '<span' + (logged[d] ? ' style="background:' + tr.color + '"' : '') + '></span>'; }).join('') + '</div>';
       if (ui.openCfg === tr.id) {
-        h += '<div class="stack" style="gap:10px">' + (cyc ? '' : '<div class="label">' + t('fieldsToLog') + '</div>') + '<div class="wrap">' + (cyc ? [] : ['intensity', 'duration', 'triggers', 'note']).map(function (k) {
+        h += '<div class="stack" style="gap:10px"><input type="text" data-rn="trackers" data-r data-id="' + tr.id + '" value="' + esc(tr.name) + '" aria-label="' + t('trackerName') + '">' + (cyc ? '' : '<div class="label">' + t('fieldsToLog') + '</div>') + '<div class="wrap">' + (cyc ? [] : ['intensity', 'duration', 'triggers', 'note']).map(function (k) {
           return chip(t('field_' + k), f[k], 'data-a="field" data-id="' + tr.id + '" data-v="' + k + '"', 'sq');
         }).join('') + '</div><button class="btn danger" data-a="delTracker" data-id="' + tr.id + '">' + ic('trash') + t('deleteTracker') + '</button></div>';
       }
@@ -291,7 +293,7 @@
           (f.duration ? '<input type="text" data-m="log.duration" value="' + esc(g.duration) + '" placeholder="' + t('duration') + ' (' + t('durationPlaceholder') + ')" aria-label="' + t('duration') + '">' : '') +
           (f.triggers ? '<input type="text" data-m="log.triggers" value="' + esc(g.triggers) + '" placeholder="' + t('field_triggers') + '" aria-label="' + t('field_triggers') + '">' : '') +
           (f.note ? '<input type="text" data-m="log.note" value="' + esc(g.note) + '" placeholder="' + t('notePlaceholder') + '" aria-label="' + t('field_note') + '">' : '') +
-          dateRow('log.date', g.date) + '<button class="btn primary" data-a="saveLog" data-id="' + tr.id + '">' + t('save') + '</button></div>';
+          dateRow('log.date', g.date) + '<button class="btn primary" data-a="saveLog" data-id="' + tr.id + '">' + t(g.editId ? 'update' : 'save') + '</button></div>';
       }
       h += '</div>';
     });
@@ -342,29 +344,34 @@
       }
       h += '<button class="btn primary">' + t('create') + '</button></form>';
     }
-    var hs = live(S.habits);
+    var hs = live(S.habits), gday = ui.goalDay || today();
+    if (hs.length) h += '<label class="daterow card" style="padding:6px 14px"><span>' + t('whenDate') + '</span><input type="date" data-m="goalDay" data-r value="' + gday + '" max="' + today() + '"></label>';
     if (!hs.length && !ui.addGoal) h += '<p class="empty">' + t('noGoals') + '</p>';
     hs.forEach(function (x) {
-      var del = trashBtn('data-a="delGoal" data-id="' + x.id + '"');
+      var del = '<button class="iconbtn" data-a="goalCfg" data-id="' + x.id + '" aria-label="' + t('settings') + '" aria-expanded="' + (ui.openGoal === x.id) + '">' + ic('settings') + '</button>';
+      var panel = ui.openGoal !== x.id ? '' : '<div class="stack" style="gap:10px"><input type="text" data-rn="habits" data-r data-id="' + x.id + '" value="' + esc(x.name) + '" aria-label="' + t('goalName') + '">' +
+        (x.type === 'daily' ? '' : '<div class="row between"><span>' + t(x.type === 'ceiling' ? 'ceiling' : 'targetLabel') + '</span><span class="stepper"><button class="iconbtn boxed" data-a="goalTarget" data-id="' + x.id + '" data-v="-1" aria-label="-1">' + ic('minus') + '</button>' + x.target +
+          '<button class="iconbtn boxed" data-a="goalTarget" data-id="' + x.id + '" data-v="1" aria-label="+1">' + ic('plus') + '</button></span></div>') +
+        '<button class="btn danger" data-a="delGoal" data-id="' + x.id + '">' + ic('trash') + t('delete') + '</button></div>';
       if (x.type === 'daily') {
-        var done = countOn(x, today()) > 0, st = streak(x), days = lastDays(7);
+        var done = countOn(x, gday) > 0, st = streak(x), days = lastDays(7);
         h += '<div class="card stack" style="gap:12px"><div class="row"><div class="grow"><div class="word" style="font-weight:700">' + esc(x.name) + '</div><div class="sub">' + t('type_daily') +
           (st > 0 ? ', ' + st + ' ' + t(st > 1 ? 'days' : 'day') + ' ' + t('inARow') : '') + '</div></div>' + del +
           '<button class="btn ' + (done ? 'done' : 'primary') + '" data-a="bump" data-id="' + x.id + '" data-v="1" aria-pressed="' + done + '">' + (done ? ic('check') + t('validated') : t('validate')) + '</button></div>' +
           '<div class="week" aria-hidden="true">' + days.map(function (d, i) {
             var wd = new Date(d + 'T12:00:00').toLocaleDateString(locale(), { weekday: 'narrow' });
-            return '<div class="' + (countOn(x, d) ? 'on' : '') + (i === 6 ? ' now' : '') + '"><span></span>' + wd + '</div>';
-          }).join('') + '</div></div>';
+            return '<div class="' + (countOn(x, d) ? 'on' : '') + (d === gday ? ' now' : '') + '"><span></span>' + wd + '</div>';
+          }).join('') + '</div>' + panel + '</div>';
         return;
       }
       var n = periodCount(x), ceil = x.type === 'ceiling', ok = ceil ? n <= x.target : n >= x.target;
       var color = ceil ? (ok ? 'var(--accent)' : 'var(--bad)') : 'var(--ok)';
       h += '<div class="card stack" style="gap:12px"><div class="row"><div class="grow"><div class="word" style="font-weight:700">' + esc(x.name) + '</div><div class="sub">' +
         (ceil ? t('type_ceiling') + ' ' + x.target + ' ' + per(x.period) : x.target + ' ' + t('times') + ' ' + per(x.period)) + '</div></div>' + del +
-        '<button class="iconbtn boxed" data-a="bump" data-id="' + x.id + '" data-v="-1" aria-label="' + t('less') + '"' + (countOn(x, today()) ? '' : ' disabled') + '>' + ic('minus') + '</button>' +
+        '<button class="iconbtn boxed" data-a="bump" data-id="' + x.id + '" data-v="-1" aria-label="' + t('less') + '"' + (countOn(x, gday) ? '' : ' disabled') + '>' + ic('minus') + '</button>' +
         '<button class="btn soft" data-a="bump" data-id="' + x.id + '" data-v="1">+1</button></div>' +
         '<div class="row"><div class="bar"><i style="width:' + Math.min(100, Math.round(n / x.target * 100)) + '%;background:' + color + '"></i></div><b style="font-size:13px">' + n + ' / ' + x.target + (ceil ? ' ' + t('max') : '') + '</b>' +
-        (!ceil && ok ? '<span class="pill" style="background:none;color:var(--ok);padding:0">' + ic('check') + t('reached') + '</span>' : '') + '</div></div>';
+        (!ceil && ok ? '<span class="pill" style="background:none;color:var(--ok);padding:0">' + ic('check') + t('reached') + '</span>' : '') + '</div>' + panel + '</div>';
     });
     return h;
   }
@@ -431,6 +438,22 @@
       if (top.pct - other >= 15) out.push(t('goalLinkA') + ' <b>' + esc(h.name) + '</b> ' + t('goalLinkB') + ' <b>' + t('emo_' + top.core) + '</b> ' + t('represents') + ' ' + top.pct + ' % ' + t('ofEmotions') + ' ' + other + ' % ' + t('otherDays') + '.');
     });
     return out;
+  }
+  function journalList(q) {
+    q = (q || '').trim().toLowerCase();
+    var names = {}, cols = {}, rows = [], h = '', day = '';
+    S.trackers.forEach(function (tr) { names[tr.id] = tr.name; cols[tr.id] = tr.color; });
+    S.emotions.forEach(function (x) { rows.push({ at: x.at, a: 'editEmo', id: x.id, col: (core(x.core) || {}).color || '#888', title: x.word, sub: [t('emo_' + x.core), x.context].filter(Boolean).join(' · ') }); });
+    S.body.forEach(function (x) { rows.push({ at: x.at, a: 'editBody', id: x.id, col: 'var(--sub)', title: t('body_' + x.state), sub: [t('intensity').toLowerCase() + ' ' + x.intensity, x.context].filter(Boolean).join(' · ') }); });
+    S.tlogs.forEach(function (x) { rows.push({ at: x.at, a: 'editLog', id: x.id, col: cols[x.tid] || 'var(--sub)', title: names[x.tid] || '', sub: [x.intensity != null ? t('intensity').toLowerCase() + ' ' + x.intensity : '', x.duration, x.triggers, x.note].filter(Boolean).join(' · ') }); });
+    if (q) rows = rows.filter(function (r) { return (r.title + ' ' + r.sub).toLowerCase().indexOf(q) >= 0; });
+    if (!rows.length) return '<p class="empty">' + t('noResult') + '</p>';
+    rows.sort(byNewest).slice(0, 300).forEach(function (r) {
+      var k = dayKey(r.at);
+      if (k !== day) { h += (day ? '</div>' : '') + '<div class="label" style="margin-top:6px">' + cap(new Date(r.at).toLocaleDateString(locale(), { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' })) + '</div><div class="card rows">'; day = k; }
+      h += '<button class="item" data-a="' + r.a + '" data-id="' + r.id + '"><span class="dot" style="background:' + r.col + '"></span><span class="grow"><span class="word">' + esc(r.title) + '</span>' + (r.sub ? '<br><span class="sub">' + esc(r.sub) + '</span>' : '') + '</span><span class="sub">' + time(r.at) + '</span></button>';
+    });
+    return h + '</div>';
   }
   function moodCard(days, by, plain) {
     var pts = [];
@@ -529,9 +552,9 @@
       h += '<div class="stack" style="gap:8px;border-top:1px solid var(--line);padding-top:12px"><b>' + longDate(ui.calDay + 'T12:00:00') + '</b>' +
         e2.emotions.map(function (x) { return '<div class="row"><span class="dot" style="background:' + ((core(x.core) || {}).color || '#888') + '"></span><span class="grow"><button class="itemtap" data-a="editEmo" data-id="' + x.id + '"><b>' + esc(x.word) + '</b></button>' + (x.context ? ' <span class="sub">' + esc(x.context) + '</span>' : '') + '</span><span class="sub">' + t('emo_' + x.core) + '</span>' + trashBtn('data-a="del" data-k="emotions" data-id="' + x.id + '"') + '</div>'; }).join('') +
         e2.body.map(function (x) { return '<div class="row"><span class="dot" style="background:var(--sub)"></span><span class="grow"><button class="itemtap" data-a="editBody" data-id="' + x.id + '"><b>' + t('body_' + x.state) + '</b></button> <span class="sub">' + esc(x.context || '') + '</span></span><span class="sub">' + t('tabBody') + ' ' + x.intensity + '</span>' + trashBtn('data-a="del" data-k="body" data-id="' + x.id + '"') + '</div>'; }).join('') +
-        e2.tlogs.map(function (x) { return '<div class="row"><span class="dot" style="background:' + (cols[x.tid] || 'var(--sub)') + '"></span><span class="grow"><b>' + esc(names[x.tid] || '') + '</b> <span class="sub">' + esc([x.duration, x.triggers, x.note].filter(Boolean).join(' · ')) + '</span></span>' + (x.intensity != null ? '<span class="sub">' + x.intensity + '</span>' : '') + trashBtn('data-a="del" data-k="tlogs" data-id="' + x.id + '"') + '</div>'; }).join('') + '</div>';
+        e2.tlogs.map(function (x) { return '<div class="row"><span class="dot" style="background:' + (cols[x.tid] || 'var(--sub)') + '"></span><span class="grow"><button class="itemtap" data-a="editLog" data-id="' + x.id + '"><b>' + esc(names[x.tid] || '') + '</b></button> <span class="sub">' + esc([x.duration, x.triggers, x.note].filter(Boolean).join(' · ')) + '</span></span>' + (x.intensity != null ? '<span class="sub">' + x.intensity + '</span>' : '') + trashBtn('data-a="del" data-k="tlogs" data-id="' + x.id + '"') + '</div>'; }).join('') + '</div>';
     }
-    h += '<button class="btn line" data-a="report">' + t('report') + '</button></div>';
+    h += '<div class="row"><button class="btn line grow" data-a="journal">' + t('journal') + '</button><button class="btn line grow" data-a="report">' + t('report') + '</button></div></div>';
     var got = unlocked();
     h += '<div class="label">' + t('badges') + '</div><div class="badges">' + BADGES.map(function (b) {
       var on = got.indexOf(b[0]) >= 0;
@@ -592,6 +615,9 @@
       h = '<div class="full"><div class="mid">' + LOGO.replace('class="logo"', 'class="logo" style="width:96px;height:96px"') + '<h1 class="h1">Nuancia</h1>' +
         '<input type="password" inputmode="numeric" maxlength="4" autocomplete="off" data-lock data-focus aria-label="' + t('pinEnter') + '" style="text-align:center;font-size:28px;letter-spacing:10px;max-width:200px">' +
         '<button class="btn" style="color:var(--sub)" data-a="pinForgot">' + t('pinForgot') + '</button></div></div>';
+    }
+    if (L.type === 'journal') {
+      h = '<div class="full report"><div class="row"><input class="grow" type="search" data-q value="' + esc(ui.journalQ) + '" placeholder="' + t('search') + '" aria-label="' + t('search') + '">' + closeBtn() + '</div><div id="jlist" class="stack" style="gap:8px">' + journalList(ui.journalQ) + '</div></div>';
     }
     if (L.type === 'report') {
       var rp = report(L.y, L.m);
@@ -670,7 +696,7 @@
   function find(list, id) { return list.filter(function (x) { return x.id === id; })[0]; }
 
   var ACT = {
-    tab: function (d) { ui.tab = d.v; render(false); },
+    tab: function (d) { ui.tab = d.v; ui.goalDay = ''; render(false); },
     settings: function () { ui.prev = ui.tab; ui.tab = 'settings'; render(false); },
     back: function () { ui.tab = ui.prev; render(false); },
     set: function (d) { setPath(d.m, d.n ? +d.v : d.v); render(); },
@@ -700,12 +726,12 @@
         b.leaves.forEach(function (l) { if (l.fr === x.word || l.en === x.word) leaf = tx(l); });
       });
       ui.emo = { core: c ? c.id : null, branch: bi, leaf: leaf, whose: x.whose, intensity: x.intensity, context: x.context || '', date: dayKey(x.at), picks: [], editId: x.id };
-      ui.tab = 'emotion'; render(false);
+      ui.tab = 'emotion'; ui.layer = null; renderLayer(); render(false);
     },
     editBody: function (d) {
       var x = find(S.body, d.id); if (!x) return;
       ui.body = { state: x.state, intensity: x.intensity, context: x.context || '', date: dayKey(x.at), editId: x.id };
-      ui.tab = 'body'; render(false);
+      ui.tab = 'body'; ui.layer = null; renderLayer(); render(false);
     },
     cancelEdit: function () { ui.emo = newEmo(); ui.body = newBody(); render(); },
     snooze: function () { S.backupSnooze = new Date().toISOString(); save(); render(); },
@@ -751,19 +777,30 @@
     field: function (d) { var tr = find(S.trackers, d.id); tr.fields[d.v] = !tr.fields[d.v]; save(); render(); },
     delTracker: function (d) { var tr = find(S.trackers, d.id); ask(t('deleteTracker') + ' ?', tr.name, t('delete'), function () { tr.archived = new Date().toISOString(); ui.openCfg = null; commit(); }); },
     saveLog: function (d) {
-      var tr = find(S.trackers, d.id), f = tr.fields, g = ui.log;
-      S.tlogs.push({ id: uid(), tid: tr.id, at: stamp(g.date), start: tr.kind === 'cycle' || undefined, intensity: f.intensity ? g.intensity : null, duration: f.duration ? g.duration.trim() || null : null, triggers: f.triggers ? g.triggers.trim() || null : null, note: f.note ? g.note.trim() || null : null });
-      ui.openLog = null; commit(t('saved'));
+      var tr = find(S.trackers, d.id), f = tr.fields, g = ui.log, x = g.editId && find(S.tlogs, g.editId);
+      var v = { intensity: f.intensity ? g.intensity : null, duration: f.duration ? g.duration.trim() || null : null, triggers: f.triggers ? g.triggers.trim() || null : null, note: f.note ? g.note.trim() || null : null };
+      if (x) { if (g.date && g.date !== dayKey(x.at)) x.at = stamp(g.date); Object.assign(x, v); }
+      else S.tlogs.push(Object.assign({ id: uid(), tid: tr.id, at: stamp(g.date), start: tr.kind === 'cycle' || undefined }, v));
+      ui.openLog = null; ui.log = newLog(); commit(t('saved'));
     },
     target: function (d) { ui.goal.target = Math.max(1, ui.goal.target + +d.v); render(); },
     delGoal: function (d) { var h = find(S.habits, d.id); ask(t('deleteGoal'), h.name, t('delete'), function () { h.archived = new Date().toISOString(); commit(); }); },
     bump: function (d) {
-      var h = find(S.habits, d.id), day = today(), prev = countOn(h, day), before = periodCount(h);
+      var h = find(S.habits, d.id), day = ui.goalDay || today(), prev = countOn(h, day), before = periodCount(h);
       var next = h.type === 'daily' ? (prev ? 0 : 1) : Math.max(0, prev + +d.v);
       S.checks = S.checks.filter(function (x) { return !(x.hid === h.id && x.day === day); });
       if (next) S.checks.push({ hid: h.id, day: day, count: next });
-      if ((h.type === 'daily' && next === 1) || (h.type === 'frequency' && before < h.target && before - prev + next >= h.target)) confetti();
+      if ((h.type === 'daily' && next === 1) || (h.type === 'frequency' && before < h.target && periodCount(h) >= h.target)) confetti();
       commit();
+    },
+    goalCfg: function (d) { ui.openGoal = ui.openGoal === d.id ? null : d.id; render(); },
+    goalTarget: function (d) { var h = find(S.habits, d.id); h.target = Math.max(1, h.target + +d.v); save(); render(); },
+    journal: function () { ui.journalQ = ''; ui.layer = { type: 'journal' }; renderLayer(); },
+    editLog: function (d) {
+      var x = find(S.tlogs, d.id), tr = x && find(live(S.trackers), x.tid); if (!tr) return;
+      ui.log = { intensity: x.intensity || 3, duration: x.duration || '', triggers: x.triggers || '', note: x.note || '', date: dayKey(x.at), editId: x.id };
+      ui.openLog = tr.id; ui.openCfg = null; ui.tab = 'body'; ui.layer = null; renderLayer(); render(false);
+      var b = document.querySelector('[data-a="saveLog"]'); if (b) b.scrollIntoView({ block: 'center' });
     },
     cal: function (d) { ui.calOff = Math.min(0, ui.calOff + +d.v); ui.calDay = null; render(); },
     calDay: function (d) { ui.calDay = ui.calDay === d.v ? null : d.v; render(); },
@@ -810,12 +847,15 @@
     if (el.dataset.m) setPath(el.dataset.m, el.value);
     if (el.dataset.s) { S[el.dataset.s] = el.value.trim(); save(); }
     if (el.dataset.lock != null && el.value.length >= 4) tryUnlock(el);
+    if (el.dataset.rn) { var o = find(S[el.dataset.rn], el.dataset.id); if (o && el.value.trim()) { o.name = el.value.trim(); save(); } }
+    if (el.dataset.q != null) { ui.journalQ = el.value; document.getElementById('jlist').innerHTML = journalList(el.value); }
   });
   document.addEventListener('submit', function (ev) {
     ev.preventDefault();
     var fn = FORMS[ev.target.dataset.f]; if (fn) fn();
   });
   document.addEventListener('change', function (ev) {
+    if (ev.target.dataset.r != null) { render(); return; }
     if (ev.target.id !== 'file' || !ev.target.files[0]) return;
     var r = new FileReader();
     r.onload = function () {

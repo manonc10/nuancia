@@ -163,3 +163,4 @@ label.daterow { display: flex; align-items: center; justify-content: space-betwe
   #layer { position: static; }
   .full.report { position: static; padding: 0; overflow: visible; }
 }
+input[type="search"] { min-height: 44px; border: 1px solid var(--line); border-radius: 12px; background: var(--surface); padding: 10px 12px; font-size: 16px; -webkit-appearance: none; appearance: none; }

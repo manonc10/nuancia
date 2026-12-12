@@ -1,4 +1,4 @@
-var CACHE = 'nuancia-1.1.0';
+var CACHE = 'nuancia-1.2.0';
 var FILES = ['./', 'index.html', 'styles.css', 'app.js', 'data.js', 'i18n.js', 'manifest.webmanifest',
   'icons/icon-192.png', 'icons/icon-512.png', 'icons/apple-touch-icon.png', 'icons/favicon.png',
   'fonts/PlusJakartaSans_400Regular.ttf', 'fonts/PlusJakartaSans_500Medium.ttf', 'fonts/PlusJakartaSans_600SemiBold.ttf',
