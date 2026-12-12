@@ -146,3 +146,20 @@ textarea { resize: none; }
 @keyframes fall { to { transform: translate(var(--dx), 75vh) rotate(540deg); opacity: 0; } }
 @media (prefers-reduced-motion: reduce) { .confetti { display: none; } .breath { transition-duration: .01s !important; } }
 .card.rows > button { width: 100%; text-align: left; }
+input[type="time"], input[type="password"] { min-height: 44px; border: 1px solid var(--line); border-radius: 12px; background: var(--bg); padding: 10px 12px; font-size: 16px; }
+input[type="time"] { width: auto; min-width: 110px; }
+input[type="password"] { width: 100%; }
+label.daterow { display: flex; align-items: center; justify-content: space-between; gap: 10px; }
+.itemtap { text-align: left; min-height: 44px; }
+.chip svg.i { width: 16px; height: 16px; }
+.ax { font-size: 10px; font-weight: 600; fill: var(--sub); }
+.full.report { align-items: stretch; text-align: left; overflow-y: auto; gap: 8px; }
+.full.report > .row { flex: none; }
+.full.report .card { flex: none; }
+@media print {
+  :root { --bg: #FFFFFF !important; --surface: #FFFFFF !important; --ink: #1E1A2B !important; --sub: #4A4460 !important; --line: #D9D5E6 !important; --accent: #5B4FB8 !important; }
+  html, body { height: auto; background: #FFFFFF; }
+  #app, #toast, .noprint { display: none !important; }
+  #layer { position: static; }
+  .full.report { position: static; padding: 0; overflow: visible; }
+}
